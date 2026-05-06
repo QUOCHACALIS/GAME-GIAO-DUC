@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Đố Vui Siêu Tốc: An Toàn Internet</title>
+    <style>
+        :root {
+            /* Tông màu rực rỡ phong cách Game Show */
+            --bg-color-1: #4f46e5;
+            --bg-color-2: #db2777;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+            
+            --btn-red: #ef4444;
+            --btn-red-shadow: #b91c1c;
+            --btn-blue: #3b82f6;
+            --btn-blue-shadow: #1d4ed8;
+            --btn-yellow: #eab308;
+            --btn-yellow-shadow: #a16207;
+            --btn-green: #22c55e;
+            --btn-green-shadow: #15803d;
+            
+            --text-dark: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            cursor: none;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            /* Nền gradient chuyển động liên tục */
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- CON TRỎ CHUỘT --- */
+        #custom-cursor {
+            position: fixed;
+            width: 35px;
+            height: 35px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease;
+        }
+        #custom-cursor.click { transform: translate(-50%, -50%) scale(0.7); }
+
+        /* --- HỆ THỐNG HẠT BỐI CẢNH (PARTICLES) --- */
+        .floating-shape {
+            position: absolute;
+            opacity: 0.3;
+            animation: floatShape linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes floatShape {
+            0% { transform: translateY(100vh) rotate(0deg); }
+            100% { transform: translateY(-100px) rotate(360deg); }
+        }
+
+        /* --- HUD (Thanh thông tin) --- */
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hud-box {
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        #mute-btn {
+            background: rgba(0,0,0,0.5);
+            border: 2px solid white;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: none;
+        }
+
+        /* --- STREAMING_CHUNK:Giao diện Màn hình trò chơi và Bố cục nút bấm... --- */
+        .main-container {
+            width: 95%;
+            max-width: 800px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .screen { display: none; text-align: center; }
+        .screen.active { display: block; animation: zoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Khung câu hỏi */
+        .question-box {
+            background: var(--panel-bg);
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .question-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        /* Thanh thời gian */
+        .timer-container {
+            width: 100%;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--btn-green);
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+
+        /* Lưới đáp án 2x2 */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .question-text { font-size: 1.3rem; }
+        }
+
+        /* Nút đáp án phong cách Arcade */
+        .option-btn {
+            position: relative;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            cursor: none;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: transform 0.1s;
+        }
+
+        .option-btn:active { transform: translateY(6px); }
+
+        /* Gán màu cho 4 nút */
+        .opt-0 { background: var(--btn-red); box-shadow: 0 6px 0 var(--btn-red-shadow); }
+        .opt-1 { background: var(--btn-blue); box-shadow: 0 6px 0 var(--btn-blue-shadow); }
+        .opt-2 { background: var(--btn-yellow); box-shadow: 0 6px 0 var(--btn-yellow-shadow); color: var(--text-dark); }
+        .opt-3 { background: var(--btn-green); box-shadow: 0 6px 0 var(--btn-green-shadow); }
+
+        /* Trạng thái đáp án */
+        .option-btn.disabled { opacity: 0.6; pointer-events: none; }
+        .option-btn.correct-ans { animation: pulseCorrect 0.5s infinite; z-index: 2; border: 4px solid white; opacity: 1;}
+        .option-btn.wrong-ans { filter: grayscale(80%); opacity: 0.5; }
+
+        @keyframes pulseCorrect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Nút Start / Restart */
+        .btn-action {
+            background: white;
+            color: var(--text-dark);
+            font-size: 1.5rem;
+            font-weight: 900;
+            padding: 15px 40px;
+            border-radius: 50px;
+            border: none;
+            box-shadow: 0 8px 0 #cbd5e1;
+            margin-top: 20px;
+            text-transform: uppercase;
+        }
+        .btn-action:active { transform: translateY(8px); box-shadow: 0 0 0 #cbd5e1; }
+
+        /* --- STREAMING_CHUNK:Tạo hình Mascot MC Ngôi Sao và CSS Hiệu ứng... --- */
+        #mascot-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 140px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        .speech-bubble {
+            background: white;
+            color: var(--text-dark);
+            padding: 10px 15px;
+            border-radius: 20px;
+            border-bottom-right-radius: 0;
+            font-weight: bold;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .speech-bubble.show { opacity: 1; transform: translateY(0); }
+
+        .svg-star {
+            width: 120px;
+            height: 120px;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3));
+            animation: floatMascot 2s ease-in-out infinite;
+        }
+
+        @keyframes floatMascot {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        /* Hiệu ứng cộng điểm nổi lên */
+        .score-popup {
+            position: absolute;
+            font-size: 2rem;
+            font-weight: 900;
+            color: #fbbf24;
+            text-shadow: 2px 2px 0 #000;
+            pointer-events: none;
+            animation: floatUpFade 1s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes floatUpFade {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            50% { transform: translateY(-50px) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <svg id="custom-cursor" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="45" fill="rgba(255,255,255,0.3)" stroke="white" stroke-width="4"/>
+        <circle cx="50" cy="50" r="10" fill="white"/>
+    </svg>
+
+    <!-- HUD -->
+    <div class="hud">
+        <div class="hud-box" id="q-counter">Câu: 1/10</div>
+        <div class="hud-box">Điểm: <span id="score-val">0</span></div>
+        <button id="mute-btn">🔊</button>
+    </div>
+
+    <!-- Mascot MC Ngôi Sao -->
+    <div id="mascot-container">
+        <div class="speech-bubble" id="speech">Chào mừng!</div>
+        <svg class="svg-star" viewBox="0 0 200 200">
+            <!-- Thân ngôi sao -->
+            <path d="M100,10 L125,75 L195,75 L140,115 L160,185 L100,145 L40,185 L60,115 L5,75 L75,75 Z" fill="#fbbf24" stroke="#d97706" stroke-width="6" stroke-linejoin="round"/>
+            <!-- Mắt (Mặc định) -->
+            <g id="star-eyes-normal">
+                <circle cx="80" cy="95" r="12" fill="#1e293b"/>
+                <circle cx="85" cy="90" r="4" fill="white"/>
+                <circle cx="120" cy="95" r="12" fill="#1e293b"/>
+                <circle cx="125" cy="90" r="4" fill="white"/>
+            </g>
+            <!-- Mắt (Đúng - Vui) -->
+            <g id="star-eyes-happy" style="display:none;">
+                <path d="M70,95 Q80,80 90,95" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+                <path d="M110,95 Q120,80 130,95" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- Mắt (Sai - Bất ngờ) -->
+            <g id="star-eyes-sad" style="display:none;">
+                <path d="M75,90 L85,100 M85,90 L75,100" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+                <path d="M115,90 L125,100 M125,90 L115,100" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <!-- Miệng -->
+            <path id="star-mouth" d="M85,120 Q100,140 115,120" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+            <!-- Micro -->
+            <rect x="50" y="110" width="10" height="40" rx="5" fill="#475569" transform="rotate(30 50 110)"/>
+            <circle cx="40" cy="115" r="15" fill="#ef4444"/>
+        </svg>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="main-container">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active">
+            <h1 style="color: white; font-size: 3rem; text-shadow: 0 5px 15px rgba(0,0,0,0.3); margin-bottom: 10px;">ĐỐ VUI SIÊU TỐC</h1>
+            <div class="question-box" style="margin: 20px 0;">
+                <h2 style="color: var(--btn-red);">Chủ đề: An Toàn Internet</h2>
+                <p style="font-size: 1.1rem; color: #64748b; margin-top: 15px;">
+                    🎯 <b>Luật chơi:</b> Trả lời đúng và thật nhanh!<br>
+                    ⏳ Thanh thời gian càng dài, điểm cộng càng cao.<br>
+                    ❌ Hết giờ hoặc chọn sai sẽ không được điểm.
+                </p>
+            </div>
+            <button class="btn-action" onclick="game.start()">BẮT ĐẦU CHƠI</button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen" class="screen">
+            <div class="question-box">
+                <div class="question-text" id="question">Đang tải câu hỏi...</div>
+                <div class="timer-container">
+                    <div class="timer-bar" id="timer-bar"></div>
+                </div>
+            </div>
+            
+            <div class="options-grid" id="options-container">
+                <!-- Nút đáp án được sinh ra bởi JS -->
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result-screen" class="screen">
+            <h1 style="color: white; font-size: 2.5rem; text-shadow: 0 4px 10px rgba(0,0,0,0.3);">TỔNG KẾT GAME SHOW</h1>
+            <div class="question-box" style="margin: 20px 0; padding: 40px 20px;">
+                <div style="font-size: 4rem; margin-bottom: 10px;" id="rank-icon">🏆</div>
+                <h2 style="font-size: 2rem; color: var(--text-dark);">Điểm của bạn:</h2>
+                <div style="font-size: 3.5rem; font-weight: 900; color: var(--btn-blue); text-shadow: 2px 2px 0 #cbd5e1;" id="final-score">0</div>
+                <p id="result-msg" style="font-size: 1.2rem; font-weight: bold; margin-top: 15px; color: var(--btn-green);"></p>
+            </div>
+            <button class="btn-action" onclick="location.reload()">CHƠI LẠI</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Dữ liệu bài học (Trích xuất từ Chủ đề 4: An toàn thông tin trên Internet)
+        const qaData = [
+            { q: "Nguy cơ nào sau đây dễ xảy ra khi để lộ thông tin cá nhân trên mạng?", o: ["Máy tính chạy chậm lại", "Bị kẻ xấu lừa đảo, đe dọa, tống tiền", "Bị mất quyền truy cập vào trò chơi", "Được nhiều người tặng quà hơn"], a: 1 },
+            { q: "Tác hại của việc tải và cài đặt phần mềm lạ, không rõ nguồn gốc là gì?", o: ["Máy tính sẽ cài đặt nhanh hơn", "Nhận được nhiều thông báo hữu ích", "Máy tính có thể bị nhiễm virus hoặc mã độc", "Giao diện máy tính sẽ đẹp hơn"], a: 2 },
+            { q: "Kẻ xấu thường lợi dụng đặc điểm nào của Internet để lừa đảo mà khó bị phát hiện?", o: ["Tính chia sẻ nhanh", "Tính ẩn danh (không biết ai là ai)", "Tính công khai", "Tính toàn cầu"], a: 1 },
+            { q: "Khi dùng mạng xã hội và trò chơi trực tuyến quá nhiều, em có nguy cơ gặp vấn đề gì?", o: ["Trở nên thông minh hơn", "Nghiện mạng, lo lắng, trầm cảm, bỏ bê học tập", "Tăng cường sức khỏe thể chất", "Giao tiếp ngoài đời tốt hơn"], a: 1 },
+            { q: "Biện pháp quan trọng đầu tiên để bảo vệ máy tính khỏi virus là gì?", o: ["Tắt máy tính ngay sau khi dùng", "Chỉ dùng Internet vào ban ngày", "Nhờ người lớn cài phần mềm diệt virus", "Không dùng chuột khi lướt web"], a: 2 },
+            { q: "Vì sao nên TRÁNH sử dụng mạng Wi-Fi công cộng cho các việc quan trọng?", o: ["Vì mạng đó chạy rất chậm", "Vì mạng đó thường bắt đóng phí", "Vì bảo mật không tốt, dễ bị đánh cắp thông tin", "Vì nó sẽ làm máy tính hao pin nhanh"], a: 2 },
+            { q: "Khi nhận được tin nhắn từ bạn bè nhờ chuyển tiền gấp, em nên làm gì?", o: ["Chuyển tiền ngay để giúp bạn", "Gọi điện thoại trực tiếp để xác nhận lại", "Nhắn tin mắng bạn", "Chặn tài khoản của bạn ngay lập tức"], a: 1 },
+            { q: "Đâu là cách xử lý ĐÚNG khi bị đe dọa, bắt nạt trên mạng?", o: ["Im lặng chịu đựng", "Cãi lại kẻ xấu trên mạng", "Chặn tài khoản đó và báo ngay cho bố mẹ, thầy cô", "Xóa ứng dụng đó đi"], a: 2 },
+            { q: "Thông tin trên mạng đến từ rất nhiều nguồn, em cần có thái độ như thế nào khi tiếp nhận?", o: ["Tin tưởng tuyệt đối", "Tiếp nhận có chọn lọc, kiểm chứng rõ ràng", "Chỉ tin thông tin từ người lạ", "Chia sẻ ngay cho mọi người biết"], a: 1 },
+            { q: "Để bảo vệ thông tin và tài khoản cá nhân, em KHÔNG NÊN làm gì?", o: ["Đặt mật khẩu phức tạp", "Chỉ chia sẻ thông tin cho người thân", "Chia sẻ mật khẩu cho bạn thân nhất", "Đăng xuất tài khoản khi dùng máy lạ"], a: 2 }
+        ];
+
+        // Sound Engine bằng Web Audio API
+        class SoundEngine {
+            constructor() { this.ctx = null; this.muted = false; }
+            init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+            
+            playTone(freq, type, duration, vol=0.1) {
+                if(this.muted || !this.ctx) return;
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = type; o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                g.gain.setValueAtTime(vol, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + duration);
+            }
+            
+            hover() { this.playTone(800, 'sine', 0.05, 0.02); }
+            tick() { this.playTone(1000, 'square', 0.05, 0.02); } // Tiếng đếm ngược
+            timeLow() { this.playTone(400, 'square', 0.1, 0.05); }
+            correct() { 
+                this.playTone(523.25, 'sine', 0.1, 0.1); // C5
+                setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.1), 100); // E5
+                setTimeout(() => this.playTone(783.99, 'sine', 0.2, 0.1), 200); // G5
+                setTimeout(() => this.playTone(1046.50, 'sine', 0.4, 0.1), 300); // C6
+            }
+            wrong() { 
+                this.playTone(150, 'sawtooth', 0.2, 0.1); 
+                setTimeout(() => this.playTone(100, 'sawtooth', 0.4, 0.1), 150); 
+            }
+        }
+        const sfx = new SoundEngine();
+
+        // --- STREAMING_CHUNK:Logic lõi của Trò chơi (Timer, Chấm điểm, Chuyển cảnh)... ---
+        const game = {
+            data: [],
+            idx: 0,
+            score: 0,
+            isLocked: false,
+            timerLimit: 10000, // 10 giây
+            timeRemaining: 0,
+            timerInterval: null,
+            lastTick: 0,
+
+            start() {
+                sfx.init();
+                document.getElementById('start-screen').classList.remove('active');
+                document.getElementById('game-screen').classList.add('active');
+                
+                // Trộn câu hỏi
+                this.data = qaData.sort(() => Math.random() - 0.5);
+                this.idx = 0;
+                this.score = 0;
+                this.updateScore();
+                this.loadQuestion();
+                this.setMascotState('normal', "Sẵn sàng chưa? Bắt đầu!");
+            },
+
+            loadQuestion() {
+                if(this.idx >= this.data.length) return this.end();
+
+                this.isLocked = false;
+                const qData = this.data[this.idx];
+                document.getElementById('q-counter').innerText = `Câu: ${this.idx + 1}/${this.data.length}`;
+                document.getElementById('question').innerText = qData.q;
+                
+                const optContainer = document.getElementById('options-container');
+                optContainer.innerHTML = '';
+                
+                // Trộn đáp án
+                let optionsWithIndex = qData.o.map((text, index) => ({text, isCorrect: index === qData.a}));
+                optionsWithIndex.sort(() => Math.random() - 0.5);
+
+                optionsWithIndex.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = `option-btn opt-${i}`;
+                    btn.innerText = opt.text;
+                    btn.onmouseenter = () => sfx.hover();
+                    btn.onclick = (e) => this.check(opt.isCorrect, btn, optionsWithIndex, e);
+                    optContainer.appendChild(btn);
+                });
+
+                this.setMascotState('normal', "Nhanh tay lên nào!");
+                this.startTimer();
+            },
+
+            startTimer() {
+                clearInterval(this.timerInterval);
+                this.timeRemaining = this.timerLimit;
+                const bar = document.getElementById('timer-bar');
+                bar.style.backgroundColor = 'var(--btn-green)';
+                this.lastTick = 0;
+
+                this.timerInterval = setInterval(() => {
+                    this.timeRemaining -= 50; // Update mỗi 50ms cho mượt
+                    const percent = (this.timeRemaining / this.timerLimit) * 100;
+                    bar.style.width = `${Math.max(0, percent)}%`;
+
+                    // Đổi màu cảnh báo
+                    if(percent < 40) bar.style.backgroundColor = 'var(--btn-yellow)';
+                    if(percent < 20) bar.style.backgroundColor = 'var(--btn-red)';
+
+                    // Âm thanh tick tock
+                    if (percent > 0 && Math.floor(percent/10) !== this.lastTick) {
+                        this.lastTick = Math.floor(percent/10);
+                        if(percent <= 30) sfx.timeLow();
+                        else sfx.tick();
+                    }
+
+                    if(this.timeRemaining <= 0) {
+                        clearInterval(this.timerInterval);
+                        this.handleTimeout();
+                    }
+                }, 50);
+            },
+
+            // --- STREAMING_CHUNK:Xử lý trả lời đúng/sai và kết thúc game... ---
+            handleTimeout() {
+                if(this.isLocked) return;
+                this.isLocked = true;
+                sfx.wrong();
+                this.setMascotState('sad', "Hết giờ mất rồi!");
+                this.highlightCorrectAnswer();
+                setTimeout(() => this.nextQuestion(), 2000);
+            },
+
+            check(isCorrect, btn, allOpts, event) {
+                if(this.isLocked) return;
+                this.isLocked = true;
+                clearInterval(this.timerInterval);
+
+                const btns = document.querySelectorAll('.option-btn');
+                btns.forEach(b => b.classList.add('disabled'));
+
+                if(isCorrect) {
+                    sfx.correct();
+                    btn.classList.remove('disabled');
+                    btn.classList.add('correct-ans');
+                    
+                    // Tính điểm dựa trên thời gian còn lại
+                    const timeBonus = Math.floor((this.timeRemaining / this.timerLimit) * 50);
+                    const pointsGained = 100 + timeBonus;
+                    this.score += pointsGained;
+                    this.updateScore();
+                    
+                    this.setMascotState('happy', `Tuyệt vời! +${pointsGained} điểm`);
+                    this.showFloatingScore(event.clientX, event.clientY, `+${pointsGained}`);
+
+                } else {
+                    sfx.wrong();
+                    btn.classList.remove('disabled');
+                    btn.classList.add('wrong-ans');
+                    this.setMascotState('sad', "Ôi sai rồi!");
+                    this.highlightCorrectAnswer();
+                }
+
+                setTimeout(() => this.nextQuestion(), 2000);
+            },
+
+            highlightCorrectAnswer() {
+                const btns = document.querySelectorAll('.option-btn');
+                const qData = this.data[this.idx];
+                // Tìm vị trí nút chứa text của đáp án đúng ban đầu
+                const correctText = qaData.find(q => q.q === qData.q).o[qData.a];
+                
+                btns.forEach(b => {
+                    if(b.innerText === correctText) {
+                        b.classList.remove('disabled');
+                        b.classList.add('correct-ans');
+                    }
+                });
+            },
+
+            nextQuestion() {
+                this.idx++;
+                this.loadQuestion();
+            },
+
+            updateScore() {
+                document.getElementById('score-val').innerText = this.score;
+            },
+
+            setMascotState(state, text) {
+                // Đổi mắt mascot
+                document.getElementById('star-eyes-normal').style.display = state === 'normal' ? 'block' : 'none';
+                document.getElementById('star-eyes-happy').style.display = state === 'happy' ? 'block' : 'none';
+                document.getElementById('star-eyes-sad').style.display = state === 'sad' ? 'block' : 'none';
+                
+                // Đổi miệng
+                const mouth = document.getElementById('star-mouth');
+                if(state === 'sad') mouth.setAttribute('d', 'M85,130 Q100,110 115,130'); // Mếu
+                else mouth.setAttribute('d', 'M85,120 Q100,140 115,120'); // Cười
+
+                // Hiện bóng thoại
+                const bubble = document.getElementById('speech');
+                bubble.innerText = text;
+                bubble.classList.add('show');
+                clearTimeout(this.speechTimer);
+                this.speechTimer = setTimeout(() => bubble.classList.remove('show'), 2000);
+            },
+
+            showFloatingScore(x, y, text) {
+                const el = document.createElement('div');
+                el.className = 'score-popup';
+                el.innerText = text;
+                el.style.left = (x - 20) + 'px';
+                el.style.top = (y - 20) + 'px';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1000);
+            },
+
+            end() {
+                document.getElementById('game-screen').classList.remove('active');
+                document.getElementById('result-screen').classList.add('active');
+                document.getElementById('final-score').innerText = this.score;
+                
+                let msg = "";
+                let icon = "";
+                if(this.score >= 1200) { msg = "Hoàn hảo! Bạn là Siêu Sao An Toàn Mạng!"; icon = "🌟"; }
+                else if(this.score >= 800) { msg = "Rất tốt! Kiến thức của bạn rất vững."; icon = "🎖️"; }
+                else { msg = "Cố lên nhé! Cùng ôn tập thêm để bảo vệ bản thân trên mạng nào."; icon = "💪"; }
+                
+                document.getElementById('result-msg').innerText = msg;
+                document.getElementById('rank-icon').innerText = icon;
+                this.setMascotState('happy', "Cảm ơn bạn đã chơi!");
+            }
+        };
+
+        // --- STREAMING_CHUNK:Khởi tạo Background Animation và Sự kiện... ---
+        // Tạo các hình khối lơ lửng cho BG
+        const shapes = ['■', '▲', '●', '✦'];
+        for(let i=0; i<15; i++) {
+            const el = document.createElement('div');
+            el.className = 'floating-shape';
+            el.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            el.style.color = 'rgba(255,255,255,0.2)';
+            el.style.animationDuration = (Math.random() * 10 + 5) + 's';
+            el.style.animationDelay = (Math.random() * 5) + 's';
+            document.body.appendChild(el);
+        }
+
+        // Custom Cursor Events
+        document.addEventListener('mousemove', e => {
+            const cursor = document.getElementById('custom-cursor');
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+        document.addEventListener('mousedown', () => document.getElementById('custom-cursor').classList.add('click'));
+        document.addEventListener('mouseup', () => document.getElementById('custom-cursor').classList.remove('click'));
+
+        // Mute Button
+        document.getElementById('mute-btn').onclick = (e) => {
+            sfx.muted = !sfx.muted;
+            e.target.innerText = sfx.muted ? '🔇' : '🔊';
+            e.target.style.opacity = sfx.muted ? '0.5' : '1';
+        };
+
+    </script>
+</body>
+</html>

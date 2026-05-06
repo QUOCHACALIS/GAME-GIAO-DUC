@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Leo Tháp An Toàn - Lớp 6</title>
+    <style>
+        :root {
+            --sky-top: #0ea5e9;
+            --sky-bottom: #e0f2fe;
+            --cloud-white: #ffffff;
+            --owl-body: #94a3b8;
+            --btn-blue: #38bdf8;
+            --btn-shadow: #0284c7;
+            --success: #4ade80;
+            --danger: #fb7185;
+            --combo-color: #facc15;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            cursor: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to top, var(--sky-bottom), var(--sky-top));
+        }
+
+        /* --- BỐI CẢNH ĐA LỚP --- */
+        #world-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            bottom: 0;
+            left: 0;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+        }
+
+        #tower-container {
+            position: absolute;
+            width: 100%;
+            height: 5000px;
+            bottom: 0;
+            left: 0;
+        }
+
+        .cloud-platform {
+            position: absolute;
+            width: 180px;
+            height: 45px;
+            background: white;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            font-weight: bold;
+            color: var(--btn-shadow);
+            z-index: 2;
+            font-size: 0.9rem;
+        }
+
+        /* --- CON TRỎ CHUỘT LÔNG VŨ --- */
+        #custom-cursor {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        /* --- GIAO DIỆN CHÍNH --- */
+        #app {
+            position: relative;
+            display: flex;
+            align-items: flex-start; /* Đẩy câu hỏi lên phía trên */
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding-top: 90px; /* Khoảng trống cho HUD */
+            z-index: 10;
+            pointer-events: none; /* Để không chặn chuột khi click vào nền */
+        }
+
+        .screen {
+            display: none;
+            width: 90%;
+            max-width: 550px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 30px;
+            border: 4px solid white;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.15);
+            text-align: center;
+            animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto; /* Bật lại tương tác cho bảng câu hỏi */
+        }
+
+        .active { display: block; }
+
+        @keyframes popUp {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* --- GAMEPLAY UI --- */
+        .question-card {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #1e293b;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .options-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .option-item {
+            padding: 12px 15px;
+            background: white;
+            border: 2px solid var(--btn-blue);
+            border-radius: 15px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .option-item:hover { background: var(--sky-bottom); transform: scale(1.01); }
+        .option-item.correct { background: var(--success); color: white; border-color: #22c55e; }
+        .option-item.wrong { background: var(--danger); color: white; border-color: #e11d48; animation: shake 0.4s; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* --- MASCOT --- */
+        #mascot-wrapper {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90px;
+            z-index: 20;
+            transition: left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        bottom 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .combo-badge {
+            position: absolute;
+            top: -25px;
+            right: -25px;
+            background: var(--combo-color);
+            color: #854d0e;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 900;
+            font-size: 0.9rem;
+            transform: scale(0);
+            transition: 0.3s;
+        }
+
+        .combo-badge.show { transform: scale(1.2) rotate(10deg); }
+
+        .speech-bubble {
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 6px 12px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            white-space: nowrap;
+            font-weight: bold;
+            color: var(--btn-shadow);
+            opacity: 0;
+            z-index: 30;
+            font-size: 0.85rem;
+        }
+
+        .speech-bubble.active { opacity: 1; }
+
+        /* --- OBSTACLE --- */
+        .dark-cloud {
+            position: absolute;
+            font-size: 2.5rem;
+            z-index: 5;
+        }
+
+        /* --- HUD --- */
+        .hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 50px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            font-size: 0.9rem;
+        }
+
+        #mute-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            font-size: 1.2rem;
+        }
+
+        .btn-start {
+            padding: 12px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background: var(--btn-blue);
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 6px 0 var(--btn-shadow);
+            margin-top: 15px;
+        }
+        
+        .btn-start:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--btn-shadow); }
+
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor">
+        <svg viewBox="0 0 100 100">
+            <path d="M10,90 Q30,10 90,10 Q50,50 10,90" fill="white" stroke="#38bdf8" stroke-width="2"/>
+        </svg>
+    </div>
+
+    <!-- Container thế giới di chuyển -->
+    <div id="world-container">
+        <div id="tower-container"></div>
+        
+        <div id="mascot-wrapper">
+            <div id="speech" class="speech-bubble">Chào bạn!</div>
+            <div id="combo-badge" class="combo-badge">X2</div>
+            <svg viewBox="0 0 200 200" id="owl-svg">
+                <circle cx="100" cy="110" r="70" fill="#94a3b8" />
+                <circle cx="100" cy="115" r="55" fill="#f8fafc" />
+                <circle cx="70" cy="85" r="25" fill="#ffffff" stroke="#475569" stroke-width="4"/>
+                <circle cx="130" cy="85" r="25" fill="#ffffff" stroke="#475569" stroke-width="4"/>
+                <circle id="p-l" cx="70" cy="85" r="8" fill="#1e293b" />
+                <circle id="p-r" cx="130" cy="85" r="8" fill="#1e293b" />
+                <path d="M45,85 L155,85" stroke="#1e293b" stroke-width="2"/>
+                <path d="M90,105 L110,105 L100,120 Z" fill="#facc15" />
+                <path id="wing-l" d="M30,110 Q5,130 30,150" fill="none" stroke="#64748b" stroke-width="8" stroke-linecap="round" />
+                <path id="wing-r" d="M170,110 Q195,130 170,150" fill="none" stroke="#64748b" stroke-width="8" stroke-linecap="round" />
+            </svg>
+        </div>
+    </div>
+
+    <button id="mute-btn">🔊</button>
+
+    <div class="hud">
+        <div class="stat-item">Tầng: <span id="level-val">1</span>/10</div>
+        <div class="stat-item">Điểm: <span id="score-val">0</span></div>
+    </div>
+
+    <div id="app">
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active">
+            <h1 style="color:var(--btn-shadow); font-size: 1.8rem;">Leo Tháp An Toàn ☁️</h1>
+            <p style="font-size: 1rem;">Giúp chú Cú leo lên đỉnh tháp bằng cách trả lời đúng các câu hỏi về <b>An toàn Internet</b> nhé.</p>
+            <div style="margin: 15px; font-size: 0.85rem; background: #fff; padding: 12px; border-radius: 20px; line-height: 1.5;">
+                ⚡ <b>Mẹo:</b> Đúng liên tiếp để nhận <b>Combo</b>!<br>
+                🚀 <b>Tốc độ:</b> Trả lời nhanh sẽ được cộng thêm điểm.
+            </div>
+            <button class="btn-start" onclick="game.start()">BẮT ĐẦU</button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen" class="screen">
+            <div id="question-text" class="question-card">Đang chuẩn bị...</div>
+            <div id="options-list" class="options-list"></div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result-screen" class="screen">
+            <h1 id="res-title" style="font-size: 1.8rem;">THÀNH CÔNG! 🎉</h1>
+            <p id="res-desc" style="font-size: 1rem;">Bạn là chiến binh bảo mật thực thụ.</p>
+            <div style="font-size: 3rem; margin: 10px;">🏆</div>
+            <div style="font-size: 1.6rem; font-weight: bold; color: var(--btn-shadow);">
+                Điểm: <span id="final-score">0</span>
+            </div>
+            <button class="btn-start" onclick="location.reload()">CHƠI LẠI</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Khi dùng Internet quá nhiều, em dễ gặp nguy cơ nào?", o: ["Học tập tiến bộ", "Dễ bị nghiện và trầm cảm", "Khỏe mạnh hơn", "Máy tính chạy nhanh"], a: 1 },
+            { q: "Nếu để lộ thông tin cá nhân trên mạng, kẻ xấu có thể:", o: ["Tặng tiền cho em", "Lừa đảo, đe dọa, tống tiền", "Sửa máy tính giúp em", "Không làm gì được"], a: 1 },
+            { q: "Việc cài phần mềm diệt virus có tác dụng gì?", o: ["Để máy tính đẹp", "Ngăn chặn mã độc đánh cắp dữ liệu", "Để xem phim nhanh", "Để bàn phím sáng hơn"], a: 1 },
+            { q: "Làm sao để biết một thông tin trên mạng là chính xác?", o: ["Tin vào mọi bài viết", "Kiểm chứng từ nguồn tin chính thống", "Nghe theo lời đồn", "Hỏi người lạ trên mạng"], a: 1 },
+            { q: "Nhận được yêu cầu kết bạn từ người lạ trên mạng, em nên:", o: ["Đồng ý ngay", "Cẩn thận xác minh hoặc từ chối", "Gửi địa chỉ nhà cho họ", "Chia sẻ mật khẩu"], a: 1 },
+            { q: "Tại sao không nên dùng Wi-Fi công cộng cho việc quan trọng?", o: ["Vì nó tốn pin", "Dễ bị kẻ xấu 'nghe lén' và lấy thông tin", "Vì nó quá nhanh", "Vì Wi-Fi đó miễn phí"], a: 1 },
+            { q: "Tính 'Ẩn danh' trên mạng có thể khiến kẻ xấu:", o: ["Luôn nói thật", "Giả danh người khác để lừa đảo", "Giúp đỡ em tận tình", "Không thể nhắn tin"], a: 1 },
+            { q: "Mật khẩu an toàn nhất là mật khẩu như thế nào?", o: ["Là ngày sinh của em", "Khó đoán và chỉ mình em biết", "Viết dán lên bàn học", "Chia sẻ cho bạn thân"], a: 1 },
+            { q: "Nếu bị bắt nạt trên mạng, em cần làm gì đầu tiên?", o: ["Cãi nhau lại", "Chặn kẻ xấu và báo cho người lớn", "Im lặng và buồn bã", "Xóa mọi tài khoản"], a: 1 },
+            { q: "Trước khi chia sẻ tin tức trên mạng, em nên làm gì?", o: ["Chia sẻ ngay lập tức", "Kiểm tra xem tin đó có thật và hữu ích không", "Chỉ chia sẻ tin giật gân", "Gửi cho người lạ"], a: 1 }
+        ];
+
+        // --- SOUND ENGINE ---
+        class SoundEngine {
+            constructor() { this.ctx = null; this.muted = false; }
+            init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+            play(f, t, d, v=0.1) {
+                if(this.muted || !this.ctx) return;
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = t; o.frequency.setValueAtTime(f, this.ctx.currentTime);
+                g.gain.setValueAtTime(v, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + d);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + d);
+            }
+            correct() { this.play(600, 'sine', 0.3); setTimeout(() => this.play(900, 'sine', 0.4), 100); }
+            wrong() { this.play(200, 'sawtooth', 0.4); }
+        }
+        const sfx = new SoundEngine();
+
+        // --- GAME LOGIC ---
+        const game = {
+            idx: 0,
+            score: 0,
+            combo: 0,
+            isLocked: false,
+            lastTime: 0,
+            platformHeight: 280,
+
+            start() {
+                sfx.init();
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('game-screen').style.display = 'block';
+                this.createTower();
+                this.renderQuestion();
+                this.say("Cùng leo tháp an toàn nào!");
+            },
+
+            createTower() {
+                const container = document.getElementById('tower-container');
+                for(let i=0; i<12; i++) {
+                    const platform = document.createElement('div');
+                    platform.className = 'cloud-platform';
+                    platform.style.bottom = (i * this.platformHeight) + 'px';
+                    platform.style.left = (i % 2 === 0 ? '15%' : '55%');
+                    platform.innerHTML = i === 11 ? "🏁 ĐỈNH" : `☁️ Tầng ${i+1}`;
+                    container.appendChild(platform);
+                }
+            },
+
+            renderQuestion() {
+                const data = questions[this.idx];
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('level-val').innerText = this.idx + 1;
+                const list = document.getElementById('options-list');
+                list.innerHTML = '';
+                this.lastTime = Date.now();
+
+                data.o.forEach((txt, i) => {
+                    const btn = document.createElement('div');
+                    btn.className = 'option-item';
+                    btn.innerText = txt;
+                    btn.onclick = () => this.check(i, btn);
+                    list.appendChild(btn);
+                });
+            },
+
+            check(i, el) {
+                if(this.isLocked) return;
+                this.isLocked = true;
+                const correct = questions[this.idx].a;
+
+                if(i === correct) {
+                    sfx.correct();
+                    el.classList.add('correct');
+                    this.combo++;
+                    const timeTaken = (Date.now() - this.lastTime) / 1000;
+                    const speedBonus = Math.max(0, Math.floor(10 - timeTaken)) * 5;
+                    const points = (100 + speedBonus) * (this.combo > 1 ? 2 : 1);
+                    this.score += points;
+                    this.updateUI();
+                    this.say(this.combo > 1 ? `Combo x${this.combo}! 🔥` : "Giỏi lắm! Tiếp tục!");
+                    this.moveOwl(true);
+                } else {
+                    sfx.wrong();
+                    el.classList.add('wrong');
+                    this.combo = 0;
+                    this.updateUI();
+                    this.say("Ôi! Thử lại tầng sau nhé!");
+                    this.spawnObstacle();
+                    this.moveOwl(false);
+                    document.querySelectorAll('.option-item')[correct].classList.add('correct');
+                }
+
+                setTimeout(() => {
+                    this.idx++;
+                    if(this.idx < questions.length) {
+                        this.renderQuestion();
+                        this.isLocked = false;
+                    } else {
+                        this.end();
+                    }
+                }, 1400);
+            },
+
+            updateUI() {
+                document.getElementById('score-val').innerText = this.score;
+                const badge = document.getElementById('combo-badge');
+                if(this.combo > 1) {
+                    badge.innerText = `X${this.combo}`;
+                    badge.classList.add('show');
+                } else {
+                    badge.classList.remove('show');
+                }
+            },
+
+            moveOwl(success) {
+                const mascot = document.getElementById('mascot-wrapper');
+                const world = document.getElementById('world-container');
+                
+                if(success) {
+                    const targetY = (this.idx + 1) * this.platformHeight;
+                    const targetX = (this.idx + 1) % 2 === 0 ? '25%' : '75%';
+                    
+                    mascot.style.bottom = (targetY + 40) + 'px';
+                    mascot.style.left = targetX;
+
+                    // Điều chỉnh Camera: Giữ chú Cú ở vị trí cách đáy màn hình khoảng 180px
+                    // Điều này giúp tạo khoảng trống phía trên cho câu hỏi mà không che mất chú Cú
+                    const cameraShift = targetY - 140; 
+                    world.style.transform = `translateY(${cameraShift}px)`;
+                } else {
+                    mascot.style.animation = 'shake 0.4s';
+                    setTimeout(() => mascot.style.animation = '', 400);
+                }
+            },
+
+            spawnObstacle() {
+                const ob = document.createElement('div');
+                ob.className = 'dark-cloud';
+                ob.innerHTML = '👾';
+                ob.style.left = '45%';
+                ob.style.bottom = (this.idx * this.platformHeight + 120) + 'px';
+                document.getElementById('tower-container').appendChild(ob);
+            },
+
+            say(txt) {
+                const b = document.getElementById('speech');
+                b.innerText = txt;
+                b.classList.add('active');
+                setTimeout(() => b.classList.remove('active'), 2000);
+            },
+
+            end() {
+                document.getElementById('game-screen').style.display = 'none';
+                document.getElementById('result-screen').style.display = 'block';
+                document.getElementById('final-score').innerText = this.score;
+                
+                const mascot = document.getElementById('mascot-wrapper');
+                mascot.style.bottom = (11 * this.platformHeight + 80) + 'px';
+                document.getElementById('world-container').style.transform = `translateY(${11 * this.platformHeight - 120}px)`;
+            }
+        };
+
+        // --- UTILS ---
+        document.addEventListener('mousemove', (e) => {
+            const c = document.getElementById('custom-cursor');
+            c.style.left = e.clientX + 'px';
+            c.style.top = e.clientY + 'px';
+            
+            const pl = document.getElementById('p-l');
+            const pr = document.getElementById('p-r');
+            const dx = (e.clientX / window.innerWidth - 0.5) * 10;
+            const dy = (e.clientY / window.innerHeight - 0.5) * 10;
+            pl.setAttribute('transform', `translate(${dx}, ${dy})`);
+            pr.setAttribute('transform', `translate(${dx}, ${dy})`);
+        });
+
+        document.getElementById('mute-btn').onclick = (e) => {
+            sfx.muted = !sfx.muted;
+            e.target.innerText = sfx.muted ? '🔇' : '🔊';
+        };
+
+    </script>
+</body>
+</html>
+
